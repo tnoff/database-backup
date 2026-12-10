@@ -5,6 +5,12 @@ All notable changes to database-backup will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-10
+
+### Changed
+
+- The upload now uses the s3-client package (`s3-client[oci]` v0.5.1) instead of `aws s3api put-object`, and `awscli` is gone from the image. With the S3 variables it works as before (`AWS_ENDPOINT_URL_S3`, the key or `AWS_SHARED_CREDENTIALS_FILE`, and a region; the two checksum settings are no longer needed). With `S3_BACKEND=oci` it uploads through Oracle Object Storage's native API with the pod's resource principal (`OCI_NAMESPACE`, `OCI_RESOURCE_PRINCIPAL_*`), so a CronJob no longer needs an `rclone` gateway sidecar. The object key is still the file name, and any failure still exits non-zero. `files/aws.sh` is replaced by `files/upload.py`.
+
 ## [0.1.4] - 2026-11-14
 
 ### Changed
