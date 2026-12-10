@@ -1,1 +1,1 @@
-awscli==1.46.3
+s3-client[oci] @ https://github.com/tnoff/s3-client/archive/refs/tags/v0.5.1.tar.gz

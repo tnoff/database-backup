@@ -62,11 +62,11 @@ docker run --rm \
 
 ## Linting
 
-There's no test suite. `shellcheck` on the two shell scripts is the
+There's no test suite. `shellcheck` on the shell script is the
 closest thing to lint:
 
 ```bash
-shellcheck files/backup.sh files/aws.sh
+shellcheck files/backup.sh
 ```
 
 ## CI / release

@@ -9,14 +9,26 @@
       "automerge": true
     },
     {
-      "matchPackageNames": ["awscli"],
-      "additionalBranchPrefix": "dev-",
-      "automerge": true
+      "description": "s3-client is the upload client baked into the image, so a bump must cut a release. Its pin is tracked by the custom.regex manager below, which the shared python preset leaves without the dev- prefix.",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["tnoff/s3-client"],
+      "additionalBranchPrefix": "dev-"
     },
     {
       "matchManagers": ["pip_requirements", "dockerfile"],
-      "matchPackageNames": ["!pytest", "!pytest-cov", "!pytest-mock", "!requests-mock", "!tox", "!pylint", "!bandit", "!awscli"],
+      "matchPackageNames": ["!pytest", "!pytest-cov", "!pytest-mock", "!requests-mock", "!tox", "!pylint", "!bandit"],
       "additionalBranchPrefix": "dev-"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Track the s3-client tarball pin (pip_requirements cannot version a plain archive URL)",
+      "customType": "regex",
+      "fileMatch": ["(^|/)requirements\\.txt$"],
+      "matchStrings": [
+        "https://github\\.com/(?<depName>tnoff/s3-client)/archive/refs/tags/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\\.tar\\.gz"
+      ],
+      "datasourceTemplate": "github-tags"
     }
   ]
 }
