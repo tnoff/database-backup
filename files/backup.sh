@@ -35,7 +35,7 @@ if [ "${DATABASE_TYPE:-postgres}" = "sqlite" ]; then
     exit 1
   fi
   gzip "${GZIP_ARGS[@]}" "$backup_file" --force
-  if ! /opt/backup/aws.sh "$backup_file.gz"; then
+  if ! python3 /opt/backup/upload.py "$backup_file.gz"; then
     find "$BACKUP_DIR" -type f -delete
     exit 1
   fi
@@ -49,6 +49,6 @@ date -u >> /var/log/backup.log.err
 pg_dump "${PGDUMP_ARGS[@]}" -h "${DATABASE_HOST}" -U "${DATABASE_USER}" "${DATABASE_NAME}" > "$backup_file"
 gzip "${GZIP_ARGS[@]}" "$backup_file" --force
 
-/opt/backup/aws.sh "$backup_file.gz"
+python3 /opt/backup/upload.py "$backup_file.gz"
 
 find "$BACKUP_DIR" -type f -delete

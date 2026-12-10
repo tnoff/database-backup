@@ -65,25 +65,33 @@ upload) exits non-zero and uploads nothing, so a wrapping loop or Job sees it.
 To restore, stop the database process, `gunzip` the object to the database path,
 delete any stale `-wal` and `-shm` files beside it, and start the process.
 
-## S3 Setup
+## Object storage setup
 
-The upload uses the standard AWS CLI variables:
+The upload goes through the [s3-client](https://github.com/tnoff/s3-client) package, and the
+environment picks the store. `BUCKET_NAME` names the bucket in both cases.
+
+**S3-compatible endpoint** (the default). The standard AWS variables:
 
 - `AWS_ENDPOINT_URL_S3`
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
+- `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or `AWS_SHARED_CREDENTIALS_FILE`
+- `AWS_REGION` or `AWS_DEFAULT_REGION`
 
-In this fleet the CronJobs do not hold a stored key (tnoff/terraform#217). Two sidecars
-run beside the backup: `rpst` exchanges the pod's ServiceAccount token for a short-lived OCI
-resource principal token, and `s3-gateway` (rclone serve s3) listens on `127.0.0.1` only and signs
-requests with it. The three variables above point the image at that gateway, with a throwaway key
-that is not a secret because nothing outside the pod can reach it. Any S3-compatible endpoint with a
-real key works the same way.
+Any S3-compatible endpoint with a real key works. The checksum settings
+(`AWS_REQUEST_CHECKSUM_CALCULATION` and `AWS_RESPONSE_CHECKSUM_VALIDATION`) that `aws s3api` needed against OCI's
+S3 endpoint are not read by this client and can be dropped.
 
-Against OCI's S3-compatible endpoint the fleet also sets
-`AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED` and
-`AWS_RESPONSE_CHECKSUM_VALIDATION=WHEN_REQUIRED`. `PGSSLMODE=require` is set for
-the database connection in the `pg_dump` mode.
+**Oracle's native Object Storage API** (`S3_BACKEND=oci`). For a pod that holds a federated resource
+principal (tnoff/terraform#217) and so has no key for OCI's S3 endpoint. The `rpst` sidecar writes the
+principal's token and key, and the image reads them straight from there, so no `s3-gateway` sidecar is needed:
+
+- `S3_BACKEND=oci`
+- `OCI_NAMESPACE`: the tenancy's Object Storage namespace
+- `OCI_RESOURCE_PRINCIPAL_REGION` (or `OCI_REGION`)
+- `OCI_RESOURCE_PRINCIPAL_RPST` and `OCI_RESOURCE_PRINCIPAL_PRIVATE_PEM`: the files the `rpst` sidecar writes
+
+An API key works as well (`OCI_CLI_TENANCY`, `OCI_CLI_USER`, `OCI_CLI_FINGERPRINT`, `OCI_CLI_KEY_FILE`). The
+full list is in the s3-client README. `PGSSLMODE=require` is set for the database connection in the `pg_dump`
+mode.
 
 ## Optional Args
 
@@ -101,8 +109,8 @@ CronJobs run it, both with `DATABASE_TYPE=sqlite`:
 - `hathor-db-sqlite-backup` (`apps/hathor/db-sqlite-backup-cronjob.yaml`, 04:40 UTC), catalog Component
   `hathor-database-backup`.
 
-Each is configured entirely through env and writes to its own bucket through the `rpst` and
-`s3-gateway` sidecars (see S3 Setup). Image pins are bumped automatically via the `image-bump` dispatch on release. See
+Each is configured entirely through env and writes to its own bucket with a federated resource
+principal from the `rpst` sidecar (see Object storage setup). Image pins are bumped automatically via the `image-bump` dispatch on release. See
 `techdocs/docker-apps` there (database backups) for the cross-repo picture. The `pg_dump` mode
 remains and is the default, but nothing currently uses it: the earlier Postgres consumers (the
 Postgres CronJob for the discord database, and `backstage-database-backup` for the backstage

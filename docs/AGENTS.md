@@ -6,8 +6,8 @@ build, local run, and CI see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## What this image does
 
-One-shot `pg_dump | gzip | aws s3api put-object` runner (or, with
-`DATABASE_TYPE=sqlite`, `sqlite_backup.py | gzip | aws s3api put-object`). The container
+One-shot `pg_dump | gzip | upload.py` runner (or, with
+`DATABASE_TYPE=sqlite`, `sqlite_backup.py | gzip | upload.py`). The container
 is not meant to be long-running — the CronJob in `tnoff/docker-apps`
 (`apps/discord/db-sqlite-backup-cronjob.yaml`) runs it to completion. No in-container
 cron daemon despite the file name (`cron-env`).
@@ -16,12 +16,12 @@ Shape:
 
 ```
 .
-├── Dockerfile          # python:3.15-slim-bookworm + postgres client + awscli
+├── Dockerfile          # python:3.15-slim-bookworm + postgres client + s3-client
 ├── files/
 │   ├── backup.sh       # entrypoint — invoked by `CMD` in the Dockerfile
 │   ├── sqlite_backup.py # online copy + verification for DATABASE_TYPE=sqlite
-│   └── aws.sh          # thin wrapper around `aws s3api put-object`
-├── requirements.txt    # awscli pin (only Python dep)
+│   └── upload.py       # uploads one file with the s3-client package (S3 or S3_BACKEND=oci)
+├── requirements.txt    # s3-client[oci] pin (only Python dep)
 └── VERSION             # source of truth for release tagging
 ```
 
@@ -36,14 +36,21 @@ so credentials never live in the image layer. If the file isn't
 mounted, `pg_dump` still runs but will fail without `PGPASSWORD` /
 `DATABASE_*` set in the container's env.
 
-### `aws.sh` uses the file name as the object key
+### `upload.py` uses the file name as the object key
 
-`aws.sh` runs `aws s3api put-object --key "$(basename "$BACKUP_FILE")"`, so objects
+`upload.py` uploads with `path.name` as the key, so objects
 land at `<timestamp>.sql.gz` in the bucket. Until 0.1.3 the key was the full local path
 (`/opt/backup/files/<timestamp>.sql.gz`, with a leading slash); that is accepted by
 Oracle's S3 API but rejected by S3-compatible gateways in front of it, so don't go back
 to a path key.
-There is no `--no-verify-ssl`; TLS is verified normally. Don't reintroduce it.
+TLS is verified normally; don't add a way to switch that off.
+
+### The store is chosen by the environment, not the code
+
+`upload.py` calls `config_from_env()`: the AWS_* variables give an S3 config, and `S3_BACKEND=oci` gives Oracle's
+native API with the pod's resource principal (the `[oci]` extra supplies `cryptography` for signing). Keep the
+script free of store-specific code so a CronJob switches stores with env alone. The OCI backend uploads in one
+request (no multipart), which is fine for these backups, well under the service's per-object limit.
 
 ### `PGDUMP_ARGS` and `GZIP_ARGS` are arrays, not strings
 
