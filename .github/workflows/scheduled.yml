@@ -1,12 +1,24 @@
 name: Scheduled
 
-# Replaces the GitLab weekly pipeline schedule, deactivated in terraform!250.
-# Same cron terraform derived for it, so the cadence is unchanged.
+# Replaces the GitLab weekly pipeline schedule, deactivated in terraform!247 when this repo became
+# GitHub-canonical. The cron matches the schedule terraform derived for it, so the cadence is unchanged.
+#
+# The cron runs everything. A manual run runs only what its inputs ask for, and Renovate by
+# default, since that is nearly always the reason to run it by hand.
 
 on:
   schedule:
     - cron: '43 1 * * 6'
   workflow_dispatch:
+    inputs:
+      renovate:
+        description: 'Run Renovate'
+        type: boolean
+        default: true
+      branch_cleanup:
+        description: 'Prune stale automation branches'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,6 +26,7 @@ permissions:
 jobs:
   renovate:
     name: Renovate
+    if: github.event_name == 'schedule' || inputs.renovate
     uses: tnoff/github-workflows/.github/workflows/renovate.yml@7e08d473b47ec1055b5cbfd39d841acd8112ec1c  # renovate-v1.1.11
     secrets:
       app_client_id: ${{ secrets.CI_APP_CLIENT_ID }}
@@ -21,6 +34,7 @@ jobs:
 
   branch-cleanup:
     name: Branch cleanup
+    if: github.event_name == 'schedule' || inputs.branch_cleanup
     permissions:
       contents: write
       pull-requests: read
