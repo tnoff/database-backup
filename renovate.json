@@ -4,11 +4,6 @@
   "enabledManagers": ["github-actions", "dockerfile", "pip_requirements", "custom.regex"],
   "packageRules": [
     {
-      "matchPackageNames": ["pytest", "pytest-cov", "pytest-mock", "requests-mock", "tox", "pylint", "bandit"],
-      "additionalBranchPrefix": "test-",
-      "automerge": true
-    },
-    {
       "description": "s3-client is the upload client baked into the image, so a bump must cut a release. Its pin is tracked by the custom.regex manager below, which the shared python preset leaves without the dev- prefix.",
       "matchManagers": ["custom.regex"],
       "matchPackageNames": ["tnoff/s3-client"],
@@ -16,7 +11,6 @@
     },
     {
       "matchManagers": ["pip_requirements", "dockerfile"],
-      "matchPackageNames": ["!pytest", "!pytest-cov", "!pytest-mock", "!requests-mock", "!tox", "!pylint", "!bandit"],
       "additionalBranchPrefix": "dev-"
     }
   ],

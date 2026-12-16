@@ -4,7 +4,7 @@ name: CD
 # changelog fragments, pushes the fold commit with `[skip ci]` (so that push starts no second run), tags that
 # same commit, creates the GitHub release, and tells fleet-mirror to push the repo to its GitLab copy.
 #
-# It also builds and pushes the image and dispatches the docker-apps bump (push-image, trigger-bump), when an image input changed.
+# It also builds and pushes the image and dispatches the docker-apps bump (push-image, trigger-bump), when VERSION changed and an image input changed: a new image goes out with a version bump, never without one.
 #
 # This replaces release.yml's two-pass design (a fold run, then a tag run triggered by the fold push), mirror.yml
 # (which also fired on the tag push) and techdocs-publish.yml. A merge that cuts a release used to start two
@@ -41,6 +41,7 @@ jobs:
       contents: write
     outputs:
       image: ${{ steps.scope.outputs.image }}
+      release: ${{ steps.scope.outputs.release }}
       docs: ${{ steps.scope.outputs.docs }}
     steps:
       - name: Checkout
@@ -127,7 +128,9 @@ jobs:
           app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           source_sha: ${{ steps.assemble.outputs.sha || github.sha }}
 
-  # Builds the image and pushes it to OCIR, then asks docker-apps to bump its pin. Runs on the merge commit, once:
+  # Builds the image and pushes it to OCIR, then asks docker-apps to bump its pin. Only when VERSION changed AND an
+  # image input changed: the image and the version go hand in hand, so a merge that touches the Dockerfile or
+  # files/ without a bump (a fragment waiting for the next release, say) pushes nothing. Runs on the merge commit, once:
   # the changelog fold commit starts no run of its own, so the old "not on the fold commit" guard is gone. Needs the
   # release job only to run after it; `!cancelled()` keeps an image push independent of a failed release, as before.
   # Fails open: an unknown previous head (a force push) builds anyway, because a build that did not need to happen
@@ -135,7 +138,7 @@ jobs:
   push-image:
     name: Push image
     needs: release
-    if: ${{ !cancelled() && needs.release.outputs.image == 'true' }}
+    if: ${{ !cancelled() && needs.release.outputs.release == 'true' && needs.release.outputs.image == 'true' }}
     # Logs in to OCIR with a short-lived token from this job's GitHub OIDC identity, not a stored credential
     # (tnoff/terraform#180). OCI maps this repo's push to main to a user that may push only this repo's OCIR
     # repositories (terraform-admin ocir-pushers.tf); that trust is keyed on the push, not this file's name.

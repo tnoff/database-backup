@@ -82,7 +82,7 @@ by Renovate.
   `renovate/dev-*` PRs. The path lists are in the `changes` job.
 - `cd.yml` runs on pushes to `main`, and what runs depends on what the push changed. A push that changes
   `VERSION` is a release: one job folds the changelog fragments, tags, creates the GitHub release and asks
-  fleet-mirror to mirror the repo (every push is mirrored). A push that changes an image input builds and pushes
+  fleet-mirror to mirror the repo (every push is mirrored). A push that changes `VERSION` and an image input builds and pushes
   the image to OCIR (`docker-push-oidc.yml`, logging in with the job's GitHub OIDC identity, no stored
   credential) and then dispatches `image-bump` to `docker-apps` (`trigger-bump-dispatch.yml`), which opens the
   pin-bump PR. The docs are published when `docs/`, `mkdocs.yml` or `catalog-info.yaml` changed.
