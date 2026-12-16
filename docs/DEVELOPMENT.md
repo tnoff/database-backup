@@ -85,7 +85,7 @@ by Renovate.
   fleet-mirror to mirror the repo (every push is mirrored). A push that changes `VERSION` and an image input builds and pushes
   the image to OCIR (`docker-push-oidc.yml`, logging in with the job's GitHub OIDC identity, no stored
   credential) and then dispatches `image-bump` to `docker-apps` (`trigger-bump-dispatch.yml`), which opens the
-  pin-bump PR. The docs are published when `docs/`, `mkdocs.yml` or `catalog-info.yaml` changed.
+  pin-bump PR. The docs are published when `docs/`, `mkdocs.yml`, `catalog-info.yaml` or the root `README.md` (symlinked into `docs/`) changed.
 - `scheduled.yml` runs weekly, and by hand from the Actions tab: Renovate and stale-branch pruning. A manual run
   does Renovate only, unless you tick branch cleanup.
 
