@@ -71,24 +71,25 @@ shellcheck files/backup.sh
 
 ## CI / release
 
-CI is GitHub Actions. `.github/workflows/` calls reusable workflows from
-`tnoff/github-workflows`, SHA-pinned in `uses:` and kept current by Renovate:
+CI is GitHub Actions: three files in `.github/workflows/`, plus the fleet failure notifier. Shared logic comes
+from `tnoff/github-workflows` (composite actions and reusable workflows), SHA-pinned in `uses:` and kept current
+by Renovate.
 
-| Caller | Reusable workflow | Purpose |
-|---|---|---|
-| `ci.yml` | `trufflehog.yml` | Secret scan on PRs |
-| `ci.yml` | `docker-build-check.yml` | PR-time Dockerfile build check plus the image secret scan |
-| `ci.yml` | `bump-version.yml` | Bump `VERSION` and write a changelog fragment on `renovate/dev-*` PRs |
-| `ci.yml` | `check-workflow-contracts.yml` | Catch a `uses:` whose inputs/secrets no longer match the pinned callee |
-| `release.yml` | `assemble-changelog.yml` | Fold `changelog.d/*.md` into `CHANGELOG.md` on `main` |
-| `release.yml` | `tag.yml` | Tag from `VERSION` |
-| `release.yml` | `release.yml` | Create the GitHub release |
-| `release.yml` | `docker-push-oidc.yml` | Build + push to OCIR, logging in with the job's GitHub OIDC identity (no stored OCIR credential) |
-| `release.yml` | `trigger-bump-dispatch.yml` | Dispatch `image-bump` to `docker-apps`, which opens the pin-bump PR |
-| `scheduled.yml` | `renovate.yml`, `branch-cleanup.yml` | Weekly dependency updates and stale-branch pruning |
+- `ci.yml` runs on pull requests. The `CI result` job is the one the branch ruleset requires. Which jobs run
+  depends on the files changed: the image build when the `Dockerfile`, `requirements.txt` or `files/` change;
+  shellcheck when `files/*.sh` or `.github/` change; the workflow contracts check when `.github/` changes. The
+  secret scan always runs, and `bump-version` writes the `VERSION` bump and changelog fragment on
+  `renovate/dev-*` PRs. The path lists are in the `changes` job.
+- `cd.yml` runs on pushes to `main`, and what runs depends on what the push changed. A push that changes
+  `VERSION` is a release: one job folds the changelog fragments, tags, creates the GitHub release and asks
+  fleet-mirror to mirror the repo (every push is mirrored). A push that changes an image input builds and pushes
+  the image to OCIR (`docker-push-oidc.yml`, logging in with the job's GitHub OIDC identity, no stored
+  credential) and then dispatches `image-bump` to `docker-apps` (`trigger-bump-dispatch.yml`), which opens the
+  pin-bump PR. The docs are published when `docs/`, `mkdocs.yml` or `catalog-info.yaml` changed.
+- `scheduled.yml` runs weekly, and by hand from the Actions tab: Renovate and stale-branch pruning. A manual run
+  does Renovate only, unless you tick branch cleanup.
 
-`VERSION` at the repo root drives release tagging. Bump it, push to
-`main`, CI handles the tag + push.
+`VERSION` at the repo root drives release tagging. Bump it, push to `main`, CD handles the tag.
 
 ## Where it runs
 
