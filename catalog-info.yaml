@@ -39,6 +39,7 @@ metadata:
   # CronJob Components, which is where that annotation should eventually go.
 spec:
   type: library
+  system: shared-libraries
   owner: group:default/admin
   lifecycle: production
   dependsOn:
