@@ -1,6 +1,6 @@
 # Built for linux/arm64 to match the cluster. CI builds it natively on an
 # arm64 runner rather than cross-building under QEMU.
-FROM python:3.15-slim-bookworm
+FROM python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017
 ARG POSTGRES_VERSION=17
 ENV WORKDIR="/opt/backup"
 
